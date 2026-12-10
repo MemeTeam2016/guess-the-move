@@ -2,7 +2,7 @@
 
 Replay a game from a World Championship or a Candidates event and guess every move. Make a
 move on the board and it tells you whether that is what the grandmaster played. The other
-side's moves play themselves.
+side's moves play themselves. You can also import your own games from PGN.
 
 Everything runs in your browser: no account, no server, no tracking, and it works offline.
 
@@ -10,6 +10,7 @@ Everything runs in your browser: no account, no server, no tracking, and it work
 
 - [Start it](#start-it)
 - [Choose games](#choose-games)
+- [Your own games](#your-own-games)
 - [Play](#play)
 - [Skip the opening](#skip-the-opening)
 - [The games](#the-games)
@@ -30,7 +31,8 @@ Everything runs in your browser: no account, no server, no tracking, and it work
 
 ## Choose games
 
-The home screen has two drop-downs:
+**Games** at the top switches between the **Championships** collection and **My games**, the
+games you imported (see [below](#your-own-games)). Under it are two drop-downs:
 
 - **Player**: only games of that player.
 - **Opening**: only games in that opening. The list is a tree: pick a whole opening
@@ -48,6 +50,26 @@ colour they had. The board is turned to the side you guess.
 
 **Play** starts a random game that matches. Recently played games are skipped until you've
 played every game that matches. Your filters are remembered.
+
+## Your own games
+
+Choose **My games**, then paste one or more games in PGN and press **Add games**, or press
+**Choose PGN file…** to read `.pgn` files (several at once is fine). Exports from Lichess,
+Chess.com and most chess programs work: comments, clock times, variations and annotations are
+ignored and only the main line is kept. Everything works the same as for the championship
+games: the Player and Opening filters, whose moves you guess, and skipping the opening.
+
+- The games are kept in this browser only (local storage), never uploaded. **Remove all**
+  deletes them.
+- Games that are already there (same players and moves) aren't added twice. Games from a set-up
+  position (a `FEN` header) and games with an illegal move are skipped, and the import says how
+  many.
+- The opening is named from the Lichess opening tables, or from the game's own `Opening` header
+  if no named position is reached. Where the opening ends is found as for the collection (below),
+  using the named positions and every book position of the collection games. The 490,000 master
+  games aren't in the browser, so book can end a move or two earlier than it would for a
+  collection game.
+- A large file takes a while (about 10 seconds per thousand games); the import shows how far it got.
 
 ## Play
 
@@ -118,7 +140,7 @@ and a short soft buzz for a wrong guess. The small grey speaker in the top right
 ```
 npm install
 npm run build      # src/ -> dist/app.js, dist/app.css and index.html
-npm test           # checks the game data and the filters
+npm test           # checks the game data, the filters and the PGN import
 npm run serve      # http://localhost:5175
 ```
 
@@ -126,8 +148,13 @@ Rebuilding the games (`data/games.js`):
 
 ```
 bash tools/fetch_pgns.sh                       # downloads the PGNs into tools/raw/
-node tools/build_data.mjs [classical.tsv]      # then npm run build
+node tools/build_data.mjs [classical.tsv]
+node tools/build_openings.mjs                  # then npm run build
 ```
+
+`npm run data` runs both build steps. `tools/build_openings.mjs` writes `data/openings.js`, the
+tables used for imported games (hashes of the named opening positions and of every book position
+in `data/games.js`). The app loads it only when you import.
 
 `classical.tsv` is the classical master database used for book depth (one game per line, SAN
 moves in the last tab-separated column), built by the

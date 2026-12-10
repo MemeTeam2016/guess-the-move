@@ -2,7 +2,9 @@ import { Chessground } from 'chessground';
 import { Chess } from 'chess.js';
 import { createCombo } from './combo.js';
 import { isMuted, setMuted, play, playMove, unlockOnFirstGesture } from './sound.js';
-import { loadGames, filterGames, playerOptions, openingOptions, sideOf, pickGame } from './games.js';
+import { loadGames, filterGames, playerOptions, openingOptions, openingKeys, sideOf, pickGame } from './games.js';
+import { buildBookIndex, readGame, gameKey } from './importer.js';
+import { splitGames } from './pgn.js';
 
 const $ = (id) => document.getElementById(id);
 const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
@@ -10,15 +12,128 @@ const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 // ---------- settings ----------
 const KEY = 'guessTheMove.settings';
 const RECENT_KEY = 'guessTheMove.recent';
-let settings = { player: '', opening: '', side: 'white', skip: false };
+let settings = { source: 'wc', player: '', opening: '', side: 'white', skip: false };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* defaults */ }
 const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* not important */ } };
 let recent = [];
 try { recent = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch (e) { recent = []; }
 if (!Array.isArray(recent)) recent = [];
 
-let games = [];
+let collection = []; // the championship games
+let mine = []; // games you imported (kept in this browser)
+let games = []; // whichever of the two is chosen
 let playerCombo, openingCombo;
+
+// ---------- your own games ----------
+const MINE_KEY = 'guessTheMove.myGames';
+function loadMine() {
+  try {
+    const list = JSON.parse(localStorage.getItem(MINE_KEY) || '[]');
+    if (Array.isArray(list)) mine = list.filter((g) => g && g.id && g.m).map((g) => ({ ...g, okeys: openingKeys(g.opening) }));
+  } catch (e) { mine = []; }
+}
+function saveMine(list) {
+  localStorage.setItem(MINE_KEY, JSON.stringify(list.map(({ okeys, ...g }) => g))); // throws when storage is full
+}
+
+// The opening tables are only needed for importing, so they load the first time you import.
+let bookIndex = null;
+function loadBookIndex() {
+  if (bookIndex) return Promise.resolve(bookIndex);
+  return new Promise((resolve, reject) => {
+    const done = () => { bookIndex = buildBookIndex(window.GTM_OPENINGS); resolve(bookIndex); };
+    if (window.GTM_OPENINGS) { done(); return; }
+    const el = document.createElement('script');
+    el.src = 'data/openings.js?v=' + OPENINGS_VERSION;
+    el.onload = done;
+    el.onerror = () => { el.remove(); reject(new Error('Could not load data/openings.js')); };
+    document.head.append(el);
+  });
+}
+
+async function addPgn(text) {
+  const status = $('import-status');
+  if (!text.trim()) { status.textContent = 'Paste a game in PGN first, or choose a PGN file.'; return; }
+  status.textContent = 'Reading games…';
+  $('btn-import').disabled = true;
+  try {
+    await new Promise((r) => setTimeout(r, 30)); // let the message paint before the work
+    const index = await loadBookIndex();
+    // a big file takes a while (chess.js checks every move), so read it in slices and say how far it got
+    const parts = splitGames(text);
+    const found = [];
+    const skipped = { setup: 0, illegal: 0, empty: 0 };
+    for (let i = 0; i < parts.length; i++) {
+      const g = readGame(parts[i].headers, parts[i].movetext, index);
+      if (typeof g === 'string') skipped[g]++;
+      else found.push(g);
+      if (i % 50 === 49) {
+        status.textContent = `Reading games… ${(i + 1).toLocaleString()} of ${parts.length.toLocaleString()}`;
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+    const have = new Set(mine.map(gameKey));
+    let next = mine.reduce((n, g) => Math.max(n, parseInt(g.id.slice(1), 10) + 1 || 0), 0);
+    const added = [];
+    let dupes = 0;
+    for (const g of found) {
+      const k = gameKey(g);
+      if (have.has(k)) { dupes++; continue; }
+      have.add(k);
+      added.push({ ...g, id: `m${next++}`, okeys: openingKeys(g.opening) });
+    }
+    try { saveMine([...mine, ...added]); } catch (e) {
+      status.textContent = 'Not enough browser storage for these games: try fewer at a time.';
+      return;
+    }
+    mine = [...mine, ...added];
+    const notes = [
+      dupes && `${plural(dupes, 'game')} already added`,
+      skipped.illegal && `${plural(skipped.illegal, 'game')} with an illegal move`,
+      skipped.setup && `${plural(skipped.setup, 'game')} from a set-up position`,
+      skipped.empty && `${plural(skipped.empty, 'game')} without moves`,
+    ].filter(Boolean);
+    status.textContent = (added.length ? `Added ${plural(added.length, 'game')}.` : found.length ? 'No new games.' : 'No games found in that PGN.')
+      + (notes.length ? ` Skipped ${notes.join(', ')}.` : '');
+    if (added.length) $('pgn-text').value = '';
+    applySource();
+  } catch (e) {
+    status.textContent = e.message;
+  } finally {
+    $('btn-import').disabled = false;
+  }
+}
+
+function clearMine() {
+  if (!mine.length || !confirm(`Remove all ${plural(mine.length, 'game')} you imported from this browser?`)) return;
+  try { localStorage.removeItem(MINE_KEY); } catch (e) { /* nothing stored */ }
+  mine = [];
+  $('import-status').textContent = 'Removed your games.';
+  applySource();
+}
+
+// Switch the game list between the championships and your games, dropping filters that don't apply.
+function applySource() {
+  games = settings.source === 'mine' ? mine : collection;
+  const players = new Set(games.flatMap((g) => [g.w, g.b]));
+  if (settings.player && !players.has(settings.player)) settings.player = '';
+  if (settings.opening && !games.some((g) => g.okeys.includes(settings.opening))) settings.opening = '';
+  saveSettings();
+  for (const b of $('source').querySelectorAll('button')) {
+    const on = b.dataset.source === settings.source;
+    b.className = on ? 'on' : '';
+    b.setAttribute('aria-pressed', String(on));
+  }
+  $('source-mine').textContent = mine.length ? `My games (${mine.length.toLocaleString()})` : 'My games';
+  $('import-box').hidden = settings.source !== 'mine';
+  $('btn-clear-mine').hidden = !mine.length;
+  $('home-count').textContent = settings.source === 'mine'
+    ? (mine.length ? `${plural(mine.length, 'game')} you imported, by ${plural(players.size, 'player')}` : 'Paste a PGN or choose a file to add your own games')
+    : `${plural(collection.length, 'game')} by ${plural(players.size, 'player')} from every World Championship and Candidates`;
+  playerCombo.set(settings.player);
+  openingCombo.set(settings.opening);
+  renderHome();
+}
 
 // ---------- home ----------
 function sideChoices() {
@@ -49,7 +164,8 @@ function pool() { return filterGames(games, settings.player, settings.opening); 
 
 function renderHome() {
   const n = pool().length;
-  $('match-count').textContent = n ? `${plural(n, 'game')} to play` : 'No games match: change a filter';
+  $('match-count').textContent = n ? `${plural(n, 'game')} to play`
+    : games.length ? 'No games match: change a filter' : 'No games yet: add some above';
   $('btn-play').disabled = n === 0;
   playerCombo.refresh();
   openingCombo.refresh();
@@ -57,12 +173,7 @@ function renderHome() {
 }
 
 function setupHome() {
-  const players = new Set(games.flatMap((g) => [g.w, g.b]));
-  $('home-count').textContent = `${plural(games.length, 'game')} by ${plural(players.size, 'player')} from every World Championship and Candidates`;
-  // forget a saved filter that no longer exists
-  if (settings.player && !players.has(settings.player)) settings.player = '';
-  if (settings.opening && !games.some((g) => g.okeys.includes(settings.opening))) settings.opening = '';
-
+  if (settings.source !== 'mine') settings.source = 'wc';
   playerCombo = createCombo($('combo-player'), {
     labelledBy: 'lbl-player',
     getOptions: () => playerOptions(games, settings.opening, settings.player),
@@ -73,18 +184,28 @@ function setupHome() {
       renderHome();
     },
   });
-  playerCombo.set(settings.player);
   openingCombo = createCombo($('combo-opening'), {
     labelledBy: 'lbl-opening',
     getOptions: () => openingOptions(games, settings.player, settings.opening),
     onChange: (v) => { settings.opening = v; saveSettings(); renderHome(); },
   });
-  openingCombo.set(settings.opening);
+
+  for (const b of $('source').querySelectorAll('button')) {
+    b.addEventListener('click', () => { settings.source = b.dataset.source; applySource(); });
+  }
+  $('btn-import').addEventListener('click', () => addPgn($('pgn-text').value));
+  $('btn-file').addEventListener('click', () => $('pgn-file').click());
+  $('pgn-file').addEventListener('change', async () => {
+    const files = [...$('pgn-file').files];
+    $('pgn-file').value = '';
+    if (files.length) addPgn((await Promise.all(files.map((f) => f.text()))).join('\n\n'));
+  });
+  $('btn-clear-mine').addEventListener('click', clearMine);
 
   $('skip-opening').checked = !!settings.skip;
   $('skip-opening').addEventListener('change', () => { settings.skip = $('skip-opening').checked; saveSettings(); });
   $('btn-play').addEventListener('click', () => show('play'));
-  renderHome();
+  applySource();
 }
 
 // ---------- play ----------
@@ -328,8 +449,8 @@ function finish() {
   cg.setAutoShapes([]);
   sync();
   const g = G.game;
-  const res = g.res === '1-0' ? `${shortName(g.w)} won` : g.res === '0-1' ? `${shortName(g.b)} won` : 'Draw';
-  $('complete-result').textContent = `${res} (${g.res.replace('1/2-1/2', '½–½')})`;
+  const res = g.res === '1-0' ? `${shortName(g.w)} won` : g.res === '0-1' ? `${shortName(g.b)} won` : g.res === '1/2-1/2' ? 'Draw' : 'No result';
+  $('complete-result').textContent = g.res === '*' ? res : `${res} (${g.res.replace('1/2-1/2', '½–½')})`;
   const guessed = results.filter((r) => r === 'ok' || r === 'late' || r === 'shown').length;
   const ok = results.filter((r) => r === 'ok').length;
   $('complete-score').textContent = guessed ? `${ok} of ${guessed} moves on the first try (${Math.round((100 * ok) / guessed)}%)` : '';
@@ -431,11 +552,12 @@ window.addEventListener('DOMContentLoaded', () => {
   setupSound();
   setupKeys();
   try {
-    games = loadGames(window.GTM_DATA);
+    collection = loadGames(window.GTM_DATA);
   } catch (e) {
     $('home-count').textContent = 'Could not load the games (data/games.js).';
     return;
   }
+  loadMine();
   setupHome();
   document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => show('home')));
   $('btn-next').addEventListener('click', newGame);

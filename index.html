@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>Guess the Move</title>
-  <link rel="stylesheet" href="dist/app.css?v=d945cc466f">
+  <link rel="stylesheet" href="dist/app.css?v=d2646e37d4">
   <script src="data/games.js?v=c638986155" defer></script>
-  <script src="dist/app.js?v=4956ecc17f" defer></script>
+  <script src="dist/app.js?v=10a44e4bda" defer></script>
 </head>
 <body data-view="home">
 
@@ -24,6 +24,23 @@
       <h1>Guess the Move</h1>
       <p class="muted home-sub" id="home-count">Loading games…</p>
       <div class="filters">
+        <div class="field">
+          <span class="field-label">Games</span>
+          <div id="source" class="seg" role="group" aria-label="Which games">
+            <button type="button" data-source="wc">Championships</button>
+            <button type="button" data-source="mine" id="source-mine">My games</button>
+          </div>
+        </div>
+        <div id="import-box" class="import-box" hidden>
+          <textarea id="pgn-text" rows="4" spellcheck="false" aria-label="PGN to import" placeholder="Paste one or more games in PGN"></textarea>
+          <div class="import-actions">
+            <button type="button" id="btn-import">Add games</button>
+            <button type="button" id="btn-file">Choose PGN file…</button>
+            <input type="file" id="pgn-file" accept=".pgn,.txt,text/plain" multiple hidden>
+            <button type="button" id="btn-clear-mine" class="ghost">Remove all</button>
+          </div>
+          <p id="import-status" class="muted import-status" aria-live="polite"></p>
+        </div>
         <div class="field">
           <span class="field-label" id="lbl-player">Player</span>
           <div class="combo" id="combo-player"></div>

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 mkdirSync('dist', { recursive: true });
+const hash = (f) => createHash('sha256').update(readFileSync(f)).digest('hex').slice(0, 10);
 
 await build({
   entryPoints: ['src/main.js'],
@@ -14,6 +15,7 @@ await build({
   target: ['es2020'],
   outfile: 'dist/app.js',
   legalComments: 'eof',
+  define: { OPENINGS_VERSION: JSON.stringify(hash('data/openings.js')) },
 });
 
 await build({
@@ -26,7 +28,6 @@ await build({
 
 // Stamp each asset link with a content hash, so browsers fetch the new files
 // after an update instead of reusing a cached old copy.
-const hash = (f) => createHash('sha256').update(readFileSync(f)).digest('hex').slice(0, 10);
 const html = readFileSync('src/index.html', 'utf8')
   .replace('dist/app.js"', `dist/app.js?v=${hash('dist/app.js')}"`)
   .replace('dist/app.css"', `dist/app.css?v=${hash('dist/app.css')}"`)

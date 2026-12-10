@@ -4,7 +4,7 @@
   "description": "Guess the move: replay World Championship and Candidates games move by move",
   "scripts": {
     "build": "node build.mjs",
-    "data": "node tools/build_data.mjs",
+    "data": "node tools/build_data.mjs && node tools/build_openings.mjs",
     "test": "node test/app.test.mjs",
     "serve": "node serve.mjs"
   },

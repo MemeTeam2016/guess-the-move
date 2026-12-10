@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT) || 5175;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const allowed = new Set(['/index.html', '/dist/app.js', '/dist/app.css', '/data/games.js']);
+const allowed = new Set(['/index.html', '/dist/app.js', '/dist/app.css', '/data/games.js', '/data/openings.js']);
 
 createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
