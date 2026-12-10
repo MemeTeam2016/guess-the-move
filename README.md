@@ -58,7 +58,9 @@ played every game that matches. Your filters are remembered.
 - **First try** counts the moves you got right on the first attempt with no hint. In the move list,
   green moves were right first time, amber ones after a miss or a hint, red ones were shown.
 - At the end you get the result and your score. **Review** steps through the whole game
-  (click a move, or ← →), and **Open in Lichess analysis** opens it there.
+  (click a move, or ← →), and **Open game in Lichess analysis** opens it there.
+- **Analyse this position on Lichess** (any time, during the game or in review) opens only the
+  position on the board, with none of the game's moves, so it doesn't give away what comes next.
 - The opening's name is shown once the game has left book, so it doesn't give away the moves
   (or straight away if you chose the opening yourself).
 

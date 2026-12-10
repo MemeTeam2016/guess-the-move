@@ -163,7 +163,7 @@ function newGame() {
   tries = 0; hintLevel = 0; busy = false; done = false;
 
   $('complete').hidden = true;
-  $('after-links').hidden = true;
+  $('lichess-link').hidden = true;
   hideX();
   cg.setAutoShapes([]);
   renderHeader();
@@ -250,6 +250,7 @@ function renderMoves() {
     box.append(s, ' ');
   }
   if (!upto) box.textContent = '—';
+  $('position-link').href = positionUrl();
   const cur = box.querySelector('.cur');
   if (cur) cur.scrollIntoView({ block: 'nearest' });
   else box.scrollTop = box.scrollHeight;
@@ -336,7 +337,7 @@ function finish() {
   const shown = results.filter((r) => r === 'shown').length;
   $('complete-sub').textContent = [late && `${late} after a miss or hint`, shown && `${shown} shown`].filter(Boolean).join(' · ');
   $('complete').hidden = false;
-  $('after-links').hidden = false;
+  $('lichess-link').hidden = false;
   $('lichess-link').href = lichessUrl();
   say('Click a move or use ← → to review the game.', '');
   setTimeout(() => $('btn-next').focus(), 50);
@@ -347,6 +348,13 @@ function lichessUrl() {
   G.moves.forEach((m, i) => parts.push(i % 2 === 0 ? `${i / 2 + 1}. ${m.san}` : m.san));
   const color = G.userColor === 'black' ? '?color=black' : '';
   return `https://lichess.org/analysis/pgn/${encodeURIComponent(parts.join(' '))}${color}`;
+}
+
+// Just the position on the board, with no game moves, so Lichess can't show what comes next.
+function positionUrl() {
+  const fen = G.fens[view ?? ply].replace(/ /g, '_');
+  const color = G.userColor === 'black' ? '?color=black' : '';
+  return `https://lichess.org/analysis/standard/${fen}${color}`;
 }
 
 function goTo(i) {

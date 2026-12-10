@@ -308,6 +308,6 @@ input[type="text"]:focus, select:focus { border-color: var(--accent); }
 .complete-score { font-weight: 600; font-size: 15px; }
 .complete-card .sg-links { justify-content: center; margin-top: 10px; }
 .complete-card .sg-links button { margin-top: 0; }
-#after-links[hidden] { display: none; }
+#after-links [hidden] { display: none; }
 @media (max-width: 900px) { .play-panel { width: 100%; max-width: calc(100vw - 32px); } }
 .game-opening.hidden-name { color: var(--muted); font-weight: 400; font-style: italic; }
