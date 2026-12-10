@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <title>Guess the Move</title>
+  <link rel="stylesheet" href="dist/app.css?v=12b0aef406">
+  <script src="data/games.js?v=c638986155" defer></script>
+  <script src="dist/app.js?v=813f43c4cb" defer></script>
+</head>
+<body data-view="home">
+
+  <button id="sound-toggle" type="button" class="mute-btn" hidden aria-pressed="false" aria-label="Mute move sounds" title="Mute move sounds">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+  </button>
+
+  <!-- Home -->
+  <main id="view-home" class="view home">
+    <div class="home-inner">
+      <div class="logo" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <h1>Guess the Move</h1>
+      <p class="muted home-sub" id="home-count">Loading games…</p>
+      <div class="filters">
+        <div class="field">
+          <span class="field-label" id="lbl-player">Player</span>
+          <div class="combo" id="combo-player"></div>
+        </div>
+        <div class="field">
+          <span class="field-label" id="lbl-opening">Opening</span>
+          <div class="combo" id="combo-opening"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">You guess</span>
+          <div id="side" class="seg" role="group" aria-label="Moves you guess"></div>
+        </div>
+        <label class="check-row">
+          <input id="skip-opening" type="checkbox" class="tick">
+          <span>Skip the opening <span class="muted">(start where the game leaves known theory)</span></span>
+        </label>
+        <p id="match-count" class="muted match-count"></p>
+        <button id="btn-play" class="big primary">Play</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Play -->
+  <main id="view-play" class="view train" hidden>
+    <header class="bar">
+      <button class="ghost" data-home>← Back</button>
+      <h2>Guess the Move</h2>
+      <div class="bar-right"></div>
+    </header>
+    <div class="train-layout">
+      <div id="board-shell" class="board-shell">
+        <div id="board" class="cg-wrap-host"></div>
+        <div id="wrong-x" class="wrong-x" hidden>
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"/><path d="M35 35 L65 65 M65 35 L35 65"/></svg>
+        </div>
+        <div id="complete" class="complete" hidden>
+          <div class="complete-card">
+            <div class="done-tick" aria-hidden="true">
+              <svg viewBox="0 0 100 100"><path d="M24 52 L43 70 L77 32"/></svg>
+            </div>
+            <h3>Game over</h3>
+            <p id="complete-result" class="complete-name"></p>
+            <p id="complete-score" class="complete-score"></p>
+            <p id="complete-sub" class="muted"></p>
+            <div class="sg-links">
+              <button id="btn-next" class="primary">Next game →</button>
+              <button id="btn-review">Review</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="panel play-panel">
+        <div class="game-head">
+          <h3 id="game-players"></h3>
+          <p id="game-event" class="muted check-small"></p>
+          <p id="game-opening" class="game-opening"></p>
+        </div>
+        <div id="play-side" class="side-chip"></div>
+        <div class="progress"><div id="play-progress-bar"></div></div>
+        <p id="play-status" class="status"></p>
+        <p id="play-feedback" class="feedback"></p>
+        <p id="play-score" class="score-line"></p>
+        <p id="play-moves" class="moves check-moves"></p>
+        <div class="panel-actions">
+          <button id="btn-hint" class="ghost" title="Highlight the piece that moves; press again for the arrow (H)">Hint</button>
+          <button id="btn-show" class="ghost" title="Play the game move (S)">Show move</button>
+          <button id="btn-skip" class="ghost" title="Another game (N)">Next game</button>
+        </div>
+        <div id="after-links" class="sg-links" hidden>
+          <a id="lichess-link" class="btnlink" target="_blank" rel="noopener">Open in Lichess analysis</a>
+        </div>
+        <p class="muted keys">Keys: H hint · S show move · N next game · ← → review</p>
+      </aside>
+    </div>
+  </main>
+
+</body>
+</html>

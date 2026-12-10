@@ -1,0 +1,21 @@
+{
+  "name": "guess-the-move",
+  "version": "1.0.0",
+  "description": "Guess the move: replay World Championship and Candidates games move by move",
+  "scripts": {
+    "build": "node build.mjs",
+    "data": "node tools/build_data.mjs",
+    "test": "node test/app.test.mjs",
+    "serve": "node serve.mjs"
+  },
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "chessground": "^9.2.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

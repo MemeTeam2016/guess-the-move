@@ -1,0 +1,35 @@
+// Builds the app into ./dist and writes index.html to the project root.
+// Output is a classic (non-module) script so index.html works from file://.
+import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+mkdirSync('dist', { recursive: true });
+
+await build({
+  entryPoints: ['src/main.js'],
+  bundle: true,
+  format: 'iife',
+  minify: true,
+  target: ['es2020'],
+  outfile: 'dist/app.js',
+  legalComments: 'eof',
+});
+
+await build({
+  entryPoints: ['src/style.css'],
+  bundle: true,
+  minify: true,
+  outfile: 'dist/app.css',
+  loader: { '.svg': 'dataurl', '.png': 'dataurl' },
+});
+
+// Stamp each asset link with a content hash, so browsers fetch the new files
+// after an update instead of reusing a cached old copy.
+const hash = (f) => createHash('sha256').update(readFileSync(f)).digest('hex').slice(0, 10);
+const html = readFileSync('src/index.html', 'utf8')
+  .replace('dist/app.js"', `dist/app.js?v=${hash('dist/app.js')}"`)
+  .replace('dist/app.css"', `dist/app.css?v=${hash('dist/app.css')}"`)
+  .replace('data/games.js"', `data/games.js?v=${hash('data/games.js')}"`);
+writeFileSync('index.html', html);
+console.log('Built dist/app.js, dist/app.css and index.html');
