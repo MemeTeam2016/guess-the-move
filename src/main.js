@@ -1,6 +1,6 @@
 import { Chessground } from 'chessground';
 import { Chess } from 'chess.js';
-import { createCombo } from './combo.js';
+import { createCombo, scrollWithin } from './combo.js';
 import { isMuted, setMuted, play, playMove, unlockOnFirstGesture } from './sound.js';
 import { loadGames, filterGames, playerOptions, openingOptions, openingKeys, sideOf, pickGame } from './games.js';
 import { buildBookIndex, readGame, gameKey } from './importer.js';
@@ -373,7 +373,7 @@ function renderMoves() {
   if (!upto) box.textContent = '—';
   $('position-link').href = positionUrl();
   const cur = box.querySelector('.cur');
-  if (cur) cur.scrollIntoView({ block: 'nearest' });
+  if (cur) scrollWithin(box, cur);
   else box.scrollTop = box.scrollHeight;
 }
 
@@ -461,7 +461,7 @@ function finish() {
   $('lichess-link').hidden = false;
   $('lichess-link').href = lichessUrl();
   say('Click a move or use ← → to review the game.', '');
-  setTimeout(() => $('btn-next').focus(), 50);
+  setTimeout(() => $('btn-next').focus({ preventScroll: true }), 50);
 }
 
 function lichessUrl() {

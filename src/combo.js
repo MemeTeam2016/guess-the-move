@@ -102,7 +102,7 @@ export function createCombo(host, opts) {
     const li = list.querySelector('.combo-opt.active');
     if (li) {
       input.setAttribute('aria-activedescendant', li.id);
-      li.scrollIntoView({ block: 'nearest' });
+      scrollWithin(list, li);
     } else input.removeAttribute('aria-activedescendant');
   }
 
@@ -162,4 +162,13 @@ export function createCombo(host, opts) {
     refresh() { if (list.hidden) resetText(); else render(input.value === current()?.label ? '' : input.value); },
     input,
   };
+}
+
+/** Scroll el into view inside box only. scrollIntoView would also scroll the page, which on a
+ *  phone jumps the screen away from the board after every move. */
+export function scrollWithin(box, el) {
+  const b = box.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  if (r.top < b.top) box.scrollTop -= b.top - r.top;
+  else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
 }
