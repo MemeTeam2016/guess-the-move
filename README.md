@@ -77,6 +77,10 @@ games: the Player and Opening filters, whose moves you guess, and skipping the o
   red ✗ on the square, buzzes, and puts the piece back so you can try again.
 - **Hint** circles the piece that moves; press it again for an arrow.
 - **Show move** plays the game move for you.
+- **Move timer** (tick it on the home screen) starts a clock each time it's your move and stops
+  it when you find the move or press Show move, so you see how long you spent on each one. The
+  time is shown after each move and on each move in the list (hover it), and the game-over card
+  gives your total and average time per move.
 - **First try** counts the moves you got right on the first attempt with no hint. In the move list,
   green moves were right first time, amber ones after a miss or a hint, red ones were shown.
 - At the end you get the result and your score. **Review** steps through the whole game

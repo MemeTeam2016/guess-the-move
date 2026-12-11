@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>Guess the Move</title>
-  <link rel="stylesheet" href="dist/app.css?v=d2646e37d4">
+  <link rel="stylesheet" href="dist/app.css?v=5c07c2aeb0">
   <script src="data/games.js?v=c638986155" defer></script>
-  <script src="dist/app.js?v=1ecf629cbf" defer></script>
+  <script src="dist/app.js?v=21c3082656" defer></script>
 </head>
 <body data-view="home">
 
@@ -57,6 +57,10 @@
           <input id="skip-opening" type="checkbox" class="tick">
           <span>Skip the opening <span class="muted">(start where the game leaves known theory)</span></span>
         </label>
+        <label class="check-row">
+          <input id="move-timer-on" type="checkbox" class="tick">
+          <span>Move timer <span class="muted">(times how long you take on each move)</span></span>
+        </label>
         <p id="match-count" class="muted match-count"></p>
         <button id="btn-play" class="big primary">Play</button>
       </div>
@@ -100,7 +104,10 @@
         </div>
         <div id="play-side" class="side-chip"></div>
         <div class="progress"><div id="play-progress-bar"></div></div>
-        <p id="play-status" class="status"></p>
+        <div class="status-row">
+          <p id="play-status" class="status"></p>
+          <span id="move-timer" class="move-timer" hidden title="Time on this move"></span>
+        </div>
         <p id="play-feedback" class="feedback"></p>
         <p id="play-score" class="score-line"></p>
         <p id="play-moves" class="moves check-moves"></p>

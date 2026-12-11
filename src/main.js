@@ -12,7 +12,7 @@ const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 // ---------- settings ----------
 const KEY = 'guessTheMove.settings';
 const RECENT_KEY = 'guessTheMove.recent';
-let settings = { source: 'wc', player: '', opening: '', side: 'white', skip: false };
+let settings = { source: 'wc', player: '', opening: '', side: 'white', skip: false, timer: false };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* defaults */ }
 const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* not important */ } };
 let recent = [];
@@ -204,6 +204,8 @@ function setupHome() {
 
   $('skip-opening').checked = !!settings.skip;
   $('skip-opening').addEventListener('change', () => { settings.skip = $('skip-opening').checked; saveSettings(); });
+  $('move-timer-on').checked = !!settings.timer;
+  $('move-timer-on').addEventListener('change', () => { settings.timer = $('move-timer-on').checked; saveSettings(); });
   $('btn-play').addEventListener('click', () => show('play'));
   applySource();
 }
@@ -215,6 +217,7 @@ let ply = 0; // moves played so far
 let view = null; // ply being reviewed after the game, or null
 let results = []; // per ply: 'ok' first try, 'late' after a miss or hint, 'shown', 'book', 'auto'
 let tries = 0, hintLevel = 0, busy = false, done = false;
+let times = []; // per ply: ms you spent on it (move timer)
 let timers = [];
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
@@ -282,6 +285,10 @@ function newGame() {
   view = null;
   results = moves.map((_, i) => (i < start ? 'book' : null));
   tries = 0; hintLevel = 0; busy = false; done = false;
+  stopClock();
+  times = [];
+  $('move-timer').hidden = !settings.timer;
+  $('move-timer').textContent = '0:00';
 
   $('complete').hidden = true;
   $('lichess-link').hidden = true;
@@ -366,6 +373,7 @@ function renderMoves() {
     const s = document.createElement('span');
     s.className = 'mv ' + (results[i] || '');
     s.textContent = G.moves[i].san;
+    if (times[i] != null) s.title = `${clock(times[i])} on this move`;
     if ((view ?? ply) === i + 1) s.classList.add('cur');
     if (done) s.addEventListener('click', () => goTo(i + 1));
     box.append(s, ' ');
@@ -382,7 +390,7 @@ function advance() {
   if (ply >= G.moves.length) { finish(); return; }
   tries = 0; hintLevel = 0;
   cg.setAutoShapes([]);
-  if (isUserPly(ply)) { sync(); return; }
+  if (isUserPly(ply)) { sync(); startClock(); return; }
   busy = true;
   sync();
   later(() => {
@@ -403,11 +411,12 @@ function onUserMove(orig, dest) {
   const rookSq = exp.san.startsWith('O-O') ? (exp.san.startsWith('O-O-O') ? 'a' : 'h') + exp.from[1] : null;
   if (exp.from === orig && (exp.to === dest || dest === rookSq)) {
     results[ply] = tries === 0 && hintLevel === 0 ? 'ok' : 'late';
+    const took = stopClock();
     const who = whoMoved(ply);
     ply++;
     playMove(exp.san);
     sync();
-    say(results[ply - 1] === 'ok' ? `✓ ${exp.san} is right!` : `✓ ${exp.san}: that's what ${who} played.`, 'good');
+    say((results[ply - 1] === 'ok' ? `✓ ${exp.san} is right!` : `✓ ${exp.san}: that's what ${who} played.`) + took, 'good');
     advance();
     return;
   }
@@ -417,6 +426,37 @@ function onUserMove(orig, dest) {
   showX(dest);
   say(`✗ ${whoMoved(ply)} played something else. Try again, or press S to see it.`, 'bad');
   later(() => { busy = false; hideX(); sync(); }, 650);
+}
+
+// ---------- move timer ----------
+// Counts up from when it becomes your move until you find it (or press Show move).
+let clockStart = null, clockTick = null;
+const clock = (ms) => {
+  const s = Math.floor(ms / 1000);
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+    : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+function startClock() {
+  if (!settings.timer || clockStart !== null) return;
+  clockStart = performance.now();
+  const el = $('move-timer');
+  el.classList.remove('stopped');
+  const paint = () => { el.textContent = clock(performance.now() - clockStart); };
+  paint();
+  clockTick = setInterval(paint, 250);
+}
+/** Stops the clock and records the time for this ply; returns " · 0:12" for the feedback line. */
+function stopClock() {
+  clearInterval(clockTick);
+  clockTick = null;
+  if (clockStart === null) return '';
+  const ms = performance.now() - clockStart;
+  clockStart = null;
+  times[ply] = ms;
+  const el = $('move-timer');
+  el.textContent = clock(ms);
+  el.classList.add('stopped');
+  return ` (${clock(ms)})`;
 }
 
 const whoMoved = (i) => shortName(turnAt(i) === 'white' ? G.game.w : G.game.b);
@@ -433,11 +473,12 @@ function showMove() {
   if (!G || done || view !== null || busy || ply >= G.moves.length || !isUserPly(ply)) return;
   const m = G.moves[ply];
   results[ply] = 'shown';
+  const took = stopClock();
   ply++;
   playMove(m.san);
   sync();
   cg.setAutoShapes([{ orig: m.from, dest: m.to, brush: 'red' }]);
-  say(`${whoMoved(ply - 1)} played ${m.san}.`, 'bad');
+  say(`${whoMoved(ply - 1)} played ${m.san}${took}.`, 'bad');
   busy = true;
   later(() => { busy = false; advance(); }, 600);
 }
@@ -456,7 +497,13 @@ function finish() {
   $('complete-score').textContent = guessed ? `${ok} of ${guessed} moves on the first try (${Math.round((100 * ok) / guessed)}%)` : '';
   const late = results.filter((r) => r === 'late').length;
   const shown = results.filter((r) => r === 'shown').length;
-  $('complete-sub').textContent = [late && `${late} after a miss or hint`, shown && `${shown} shown`].filter(Boolean).join(' · ');
+  const timed = times.filter((t) => t != null);
+  const total = timed.reduce((a, b) => a + b, 0);
+  $('complete-sub').textContent = [
+    late && `${late} after a miss or hint`,
+    shown && `${shown} shown`,
+    timed.length && `${clock(total)} in all, ${clock(total / timed.length)} a move`,
+  ].filter(Boolean).join(' · ');
   $('complete').hidden = false;
   $('lichess-link').hidden = false;
   $('lichess-link').href = lichessUrl();
@@ -509,6 +556,7 @@ function hideX() { $('wrong-x').hidden = true; }
 // ---------- views ----------
 function show(v) {
   clearTimers();
+  stopClock();
   for (const name of ['home', 'play']) $(`view-${name}`).hidden = name !== v;
   document.body.dataset.view = v;
   const mute = $('sound-toggle');

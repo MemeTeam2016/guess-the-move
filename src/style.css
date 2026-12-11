@@ -131,6 +131,13 @@ button.big { font-size: 17px; padding: 14px 40px; min-width: 170px; }
 .progress { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; }
 #play-progress-bar { height: 100%; width: 0; background: var(--accent); transition: width .25s; }
 .status { margin: 0; font-weight: 500; }
+.status-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.move-timer {
+  flex: none; font: 600 15px/1 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums;
+  padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--text);
+}
+.move-timer.stopped { color: var(--muted); }
+.move-timer[hidden] { display: none; }
 .moves { margin: 0; font: 13px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--muted); min-height: 3em; word-spacing: 2px; }
 .mistakes { margin: 0; color: var(--bad); font-size: 13px; min-height: 1.2em; }
 .panel-actions { display: flex; gap: 4px; flex-wrap: wrap; margin-left: -10px; }
